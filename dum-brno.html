@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dům · Brno</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #F7F3EE; color: #2D2318; min-height: 100vh; }
+
+  /* LAYOUT */
+  .app { display: flex; min-height: 100vh; }
+  .main { flex: 1; padding: 32px 28px; overflow-y: auto; min-width: 0; }
+  .detail { width: 340px; min-width: 300px; background: #fff; border-left: 1px solid #EDE8E2; padding: 32px 24px; overflow-y: auto; display: none; }
+  .detail.open { display: block; }
+
+  /* MOBILE */
+  @media (max-width: 700px) {
+    .app { flex-direction: column; }
+    .main { padding: 20px 16px; }
+    .detail { width: 100%; border-left: none; border-top: 1px solid #EDE8E2; padding: 20px 16px; }
+    .room-grid { grid-template-columns: 1fr 1fr !important; }
+    .room-card.wide { grid-column: 1 / -1; }
+  }
+
+  /* HEADER */
+  .app-label { font-size: 11px; letter-spacing: .15em; color: #A0937E; text-transform: uppercase; margin-bottom: 6px; }
+  h1 { font-size: 26px; font-weight: normal; letter-spacing: -.01em; margin-bottom: 16px; }
+
+  /* PROGRESS */
+  .progress-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+  .progress-bar { flex: 1; height: 8px; background: #E2E8F0; border-radius: 8px; overflow: hidden; }
+  .progress-bar-inner { display: flex; height: 100%; transition: width .4s; }
+  .progress-done { background: #22C55E; }
+  .progress-wip { background: #F59E0B; }
+  .progress-label { font-size: 12px; color: #A0937E; white-space: nowrap; }
+  .stat-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+  .stat-pill { font-size: 12px; border-radius: 12px; padding: 3px 10px; }
+
+  /* FLOOR */
+  .floor { margin-bottom: 32px; }
+  .floor-label { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .floor-line { width: 14px; height: 2px; border-radius: 2px; }
+  .floor-name { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+  .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+
+  /* ROOM CARD */
+  .room-card { background: #fff; border: 2px solid transparent; border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: all .18s; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  .room-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  .room-card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); background: var(--light); }
+  .room-card-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .room-icon { font-size: 20px; margin-bottom: 6px; }
+  .room-name { font-size: 13px; line-height: 1.35; }
+  .room-tasks-count { font-size: 11px; color: #A0937E; margin-top: 4px; }
+  .kjo-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .kjo-pill { font-size: 11px; border-radius: 10px; padding: 2px 8px; display: flex; align-items: center; gap: 3px; }
+  .kjo-pill-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+
+  /* STATUS BADGE */
+  .badge { border: none; border-radius: 20px; padding: 3px 10px; font-size: 11px; font-family: inherit; cursor: pointer; font-weight: 600; letter-spacing: .02em; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .badge-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+  /* DETAIL PANEL */
+  .detail-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .detail-floor { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+  h2 { font-size: 19px; font-weight: normal; }
+  .close-btn { background: none; border: none; cursor: pointer; font-size: 18px; color: #A0937E; padding: 4px; line-height: 1; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid #F0EBE4; margin-bottom: 20px; overflow-x: auto; }
+  .tab-btn { background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; padding: 7px 10px; font-size: 12px; font-family: inherit; color: #A0937E; white-space: nowrap; display: flex; align-items: center; gap: 4px; margin-bottom: -1px; transition: all .15s; }
+  .tab-btn.active { color: #2D2318; font-weight: 700; }
+  .tab-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+  /* STATUS SELECTOR */
+  .section-label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #A0937E; margin-bottom: 8px; margin-top: 0; }
+  .status-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 22px; }
+  .status-btn { border: 1.5px solid transparent; border-radius: 20px; padding: 5px 12px; font-size: 12px; font-family: inherit; cursor: pointer; transition: all .15s; }
+  .status-btn.active { font-weight: 700; }
+
+  /* TASKS */
+  .tasks-section { margin-bottom: 22px; }
+  .shared-hint { font-size: 11px; color: #C4956A; font-style: italic; margin-bottom: 10px; }
+  .task-empty { font-size: 13px; color: #C4B8A8; font-style: italic; margin-bottom: 10px; }
+  .task-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #F0EBE4; }
+  .task-check { width: 18px; height: 18px; border-radius: 4px; border: 2px solid #CBD5E1; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; font-size: 10px; color: #fff; }
+  .task-check.checked { border-color: var(--accent); background: var(--accent); }
+  .task-text { flex: 1; font-size: 13px; font-family: inherit; }
+  .task-text.done { color: #A0937E; text-decoration: line-through; }
+  .task-remove { background: none; border: none; cursor: pointer; color: #C4B8A8; font-size: 16px; padding: 2px; line-height: 1; }
+  .task-input-row { display: flex; gap: 8px; margin-top: 10px; }
+  .task-input { flex: 1; padding: 8px 12px; border-radius: 8px; border: 1.5px solid #E2D9CE; font-size: 13px; font-family: inherit; background: #FDFAF7; color: #2D2318; outline: none; }
+  .task-add-btn { border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 16px; color: #fff; background: var(--accent); }
+
+  /* NOTE */
+  .note-section {}
+  .note-display { min-height: 60px; padding: 10px 12px; border-radius: 8px; border: 1.5px dashed #E2D9CE; font-size: 13px; cursor: pointer; background: #FDFAF7; line-height: 1.6; font-family: inherit; }
+  .note-display.empty { color: #C4B8A8; font-style: italic; }
+  textarea.note-edit { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #E2D9CE; font-size: 13px; font-family: inherit; background: #FDFAF7; color: #2D2318; outline: none; resize: vertical; }
+  .note-btns { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-save { border: none; border-radius: 8px; padding: 7px 16px; font-size: 13px; font-family: inherit; cursor: pointer; color: #fff; background: var(--accent); }
+  .btn-cancel { border: none; border-radius: 8px; padding: 7px 16px; font-size: 13px; font-family: inherit; cursor: pointer; color: #A0937E; background: #F0EBE4; }
+
+  @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .detail.open { animation: slideIn .2s ease; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="main" id="main">
+    <div class="app-label">Dům · Brno</div>
+    <h1>Přehled renovace</h1>
+    <div class="progress-row">
+      <div class="progress-bar"><div class="progress-bar-inner" id="progress-inner"></div></div>
+      <div class="progress-label" id="progress-label"></div>
+    </div>
+    <div class="stat-pills" id="stat-pills"></div>
+    <div id="floors"></div>
+  </div>
+  <div class="detail" id="detail">
+    <div class="detail-header">
+      <div>
+        <div class="detail-floor" id="d-floor"></div>
+        <h2 id="d-title"></h2>
+      </div>
+      <button class="close-btn" onclick="closeDetail()">✕</button>
+    </div>
+    <div id="d-tabs" class="tabs" style="display:none"></div>
+    <div id="d-status-section">
+      <div class="section-label">Stav</div>
+      <div class="status-row" id="d-status-row"></div>
+    </div>
+    <div class="tasks-section">
+      <div class="section-label">Úkoly</div>
+      <div id="d-shared-hint" class="shared-hint" style="display:none">Platí pro celý prostor kuchyně, jídelny i obýváku</div>
+      <div id="d-tasks"></div>
+      <div class="task-input-row">
+        <input class="task-input" id="d-task-input" placeholder="Přidat úkol…" onkeydown="if(event.key==='Enter') addTask()"/>
+        <button class="task-add-btn" onclick="addTask()">+</button>
+      </div>
+    </div>
+    <div class="note-section">
+      <div class="section-label">Poznámka</div>
+      <div id="d-note-display" class="note-display empty" onclick="startEditNote()"></div>
+      <div id="d-note-edit" style="display:none">
+        <textarea class="note-edit" id="d-note-textarea" rows="4"></textarea>
+        <div class="note-btns">
+          <button class="btn-save" onclick="saveNote()">Uložit</button>
+          <button class="btn-cancel" onclick="cancelNote()">Zrušit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FLOORS = [
+  { id: "prizemi", label: "Přízemí", accent: "#C4956A", light: "#FDF6EE", rooms: [
+    { id: "chodba", name: "Chodba", icon: "🚪" },
+    { id: "kjo", name: "Kuchyň / Jídelna / Obývák", icon: "🛋️", wide: true, kjo: true },
+    { id: "koupelna_p", name: "Koupelna", icon: "🚿" },
+    { id: "toaleta_p", name: "Toaleta", icon: "🪠" },
+    { id: "loznice_p", name: "Ložnice", icon: "🛏️" },
+  ]},
+  { id: "patro", label: "1. patro", accent: "#7B9EC4", light: "#EEF4FB", rooms: [
+    { id: "pracovna", name: "Pracovna / Posilovna", icon: "💪" },
+    { id: "koupelna_1", name: "Koupelna s toaletou", icon: "🚿" },
+    { id: "loznice_1", name: "Ložnice", icon: "🛏️" },
+    { id: "terasa", name: "Terasa", icon: "🌿" },
+  ]},
+  { id: "venku", label: "Venkovní prostor", accent: "#6AAE7B", light: "#EEF7F0", rooms: [
+    { id: "dvur", name: "Dvůr", icon: "🌳", wide: true },
+  ]},
+];
+
+const KJO_SECTIONS = [
+  { id: "spolecne", name: "Společné", icon: "🏠", shared: true },
+  { id: "kuchyn", name: "Kuchyň", icon: "🍳" },
+  { id: "jidelna", name: "Jídelna", icon: "🪑" },
+  { id: "obyvak", name: "Obývák", icon: "🛋️" },
+];
+
+const STATUSES = [
+  { key: "planned", label: "Plánováno", bg: "#E2E8F0", text: "#64748B", dot: "#94A3B8" },
+  { key: "inprogress", label: "V řešení", bg: "#FEF3C7", text: "#92400E", dot: "#F59E0B" },
+  { key: "done", label: "Hotovo", bg: "#DCFCE7", text: "#166534", dot: "#22C55E" },
+];
+
+// STATE
+const state = {};
+FLOORS.forEach(f => f.rooms.forEach(r => {
+  if (r.kjo) {
+    state[r.id] = { sections: {} };
+    KJO_SECTIONS.forEach(s => {
+      state[r.id].sections[s.id] = s.shared ? { tasks: [], note: "" } : { status: "planned", tasks: [], note: "" };
+    });
+  } else {
+    state[r.id] = { status: "planned", tasks: [], note: "" };
+  }
+}));
+
+let selectedRoom = null;
+let selectedFloor = null;
+let kjoTab = "spolecne";
+
+// ---- UTILS ----
+function getStatus(s) { return STATUSES.find(x => x.key === s); }
+function getAllRooms() { return FLOORS.flatMap(f => f.rooms); }
+function getFloorForRoom(roomId) { return FLOORS.find(f => f.rooms.some(r => r.id === roomId)); }
+
+function getRoomStatus(roomId) {
+  if (state[roomId].sections) {
+    const secs = KJO_SECTIONS.filter(s => !s.shared).map(s => state[roomId].sections[s.id]);
+    if (secs.every(s => s.status === "done")) return "done";
+    if (secs.some(s => s.status === "inprogress")) return "inprogress";
+    return "planned";
+  }
+  return state[roomId].status;
+}
+
+function getActiveData() {
+  if (!selectedRoom) return null;
+  if (state[selectedRoom].sections) return state[selectedRoom].sections[kjoTab];
+  return state[selectedRoom];
+}
+
+// ---- RENDER MAIN ----
+function renderAll() {
+  renderProgress();
+  renderFloors();
+  if (selectedRoom) renderDetail();
+}
+
+function renderProgress() {
+  const all = getAllRooms();
+  const total = all.length;
+  const done = all.filter(r => getRoomStatus(r.id) === "done").length;
+  const wip = all.filter(r => getRoomStatus(r.id) === "inprogress").length;
+  const donePct = (done/total)*100;
+  const wipPct = (wip/total)*100;
+  document.getElementById("progress-inner").innerHTML =
+    `<div class="progress-done" style="width:${donePct}%"></div><div class="progress-wip" style="width:${wipPct}%"></div>`;
+  document.getElementById("progress-label").textContent = `${done}/${total} hotovo`;
+  const pills = STATUSES.map(s => {
+    const count = all.filter(r => getRoomStatus(r.id) === s.key).length;
+    return `<div class="stat-pill" style="background:${s.bg};color:${s.text}">${count} ${s.label.toLowerCase()}</div>`;
+  }).join("");
+  document.getElementById("stat-pills").innerHTML = pills;
+}
+
+function renderFloors() {
+  document.getElementById("floors").innerHTML = FLOORS.map(floor => {
+    const cards = floor.rooms.map(room => renderCard(room, floor)).join("");
+    return `
+      <div class="floor">
+        <div class="floor-label">
+          <div class="floor-line" style="background:${floor.accent}"></div>
+          <span class="floor-name" style="color:${floor.accent}">${floor.label}</span>
+        </div>
+        <div class="room-grid">${cards}</div>
+      </div>`;
+  }).join("");
+}
+
+function renderCard(room, floor) {
+  const isSelected = selectedRoom === room.id;
+  const status = getRoomStatus(room.id);
+  const s = getStatus(status);
+  const d = state[room.id];
+
+  let extra = "";
+  if (room.kjo) {
+    const pills = KJO_SECTIONS.filter(sec => !sec.shared).map(sec => {
+      const ss = getStatus(state[room.id].sections[sec.id].status);
+      return `<div class="kjo-pill" style="background:${ss.bg};color:${ss.text}">
+        <span class="kjo-pill-dot" style="background:${ss.dot}"></span>${sec.name}</div>`;
+    }).join("");
+    const allTasks = KJO_SECTIONS.flatMap(sec => state[room.id].sections[sec.id].tasks);
+    const taskCount = allTasks.length;
+    const doneCount = allTasks.filter(t => t.done).length;
+    extra = `<div class="kjo-pills">${pills}</div>` + (taskCount > 0 ? `<div class="room-tasks-count">${doneCount}/${taskCount} úkolů celkem</div>` : "");
+  } else {
+    const taskCount = d.tasks.length;
+    const doneCount = d.tasks.filter(t => t.done).length;
+    extra = taskCount > 0 ? `<div class="room-tasks-count">${doneCount}/${taskCount} úkolů</div>` : "";
+  }
+
+  const badge = !room.kjo ? `<div class="badge" style="background:${s.bg};color:${s.text}">
+    <span class="badge-dot" style="background:${s.dot}"></span>${s.label}</div>` : "";
+
+  return `<div class="room-card${isSelected ? " selected" : ""}${room.wide ? " wide" : ""}"
+    style="--accent:${floor.accent};--light:${floor.light}"
+    onclick="openRoom('${room.id}')">
+    <div class="room-card-inner">
+      <div style="min-width:0;flex:1">
+        <div class="room-icon">${room.icon}</div>
+        <div class="room-name">${room.name}</div>
+        ${extra}
+      </div>
+      ${badge}
+    </div>
+  </div>`;
+}
+
+// ---- DETAIL ----
+function openRoom(roomId) {
+  selectedRoom = roomId;
+  selectedFloor = getFloorForRoom(roomId);
+  kjoTab = "spolecne";
+  document.getElementById("detail").classList.add("open");
+  renderAll();
+  // scroll detail into view on mobile
+  if (window.innerWidth <= 700) {
+    document.getElementById("detail").scrollIntoView({ behavior: "smooth" });
+  }
+}
+
+function closeDetail() {
+  selectedRoom = null;
+  document.getElementById("detail").classList.remove("open");
+  renderAll();
+}
+
+function renderDetail() {
+  const room = getAllRooms().find(r => r.id === selectedRoom);
+  const floor = selectedFloor;
+  const accent = floor.accent;
+
+  document.getElementById("detail").style.setProperty("--accent", accent);
+  document.getElementById("d-floor").style.color = accent;
+  document.getElementById("d-floor").textContent = floor.label;
+  document.getElementById("d-title").textContent = room.icon + " " + room.name;
+  document.querySelector(".task-add-btn").style.background = accent;
+  document.querySelector(".btn-save").style.background = accent;
+
+  // TABS
+  const tabsEl = document.getElementById("d-tabs");
+  if (room.kjo) {
+    tabsEl.style.display = "flex";
+    tabsEl.innerHTML = KJO_SECTIONS.map(sec => {
+      const isActive = kjoTab === sec.id;
+      let dot = "";
+      if (!sec.shared) {
+        const ss = getStatus(state[selectedRoom].sections[sec.id].status);
+        dot = `<span class="tab-dot" style="background:${ss.dot}"></span>`;
+      }
+      return `<button class="tab-btn${isActive ? " active" : ""}"
+        style="${isActive ? "border-bottom-color:"+accent+";color:#2D2318" : ""}"
+        onclick="switchTab('${sec.id}')">${sec.icon} ${sec.name} ${dot}</button>`;
+    }).join("");
+  } else {
+    tabsEl.style.display = "none";
+  }
+
+  // STATUS
+  const activeData = getActiveData();
+  const isShared = room.kjo && kjoTab === "spolecne";
+  document.getElementById("d-status-section").style.display = isShared ? "none" : "block";
+  if (!isShared) {
+    document.getElementById("d-status-row").innerHTML = STATUSES.map(s => {
+      const isActive = activeData.status === s.key;
+      return `<button class="status-btn${isActive ? " active" : ""}"
+        style="background:${isActive ? s.bg : "#F5F0EB"};color:${isActive ? s.text : "#A0937E"};border-color:${isActive ? s.dot : "transparent"}"
+        onclick="setStatus('${s.key}')">${s.label}</button>`;
+    }).join("");
+  }
+
+  // SHARED HINT
+  document.getElementById("d-shared-hint").style.display = isShared ? "block" : "none";
+
+  // TASKS
+  const tasks = activeData.tasks;
+  const taskCheckColor = accent;
+  document.getElementById("d-tasks").innerHTML = tasks.length === 0
+    ? `<div class="task-empty">Zatím žádné úkoly</div>`
+    : tasks.map(t => `
+      <div class="task-row">
+        <button class="task-check${t.done ? " checked" : ""}"
+          style="${t.done ? "border-color:"+taskCheckColor+";background:"+taskCheckColor : ""}"
+          onclick="toggleTask(${t.id})">
+          ${t.done ? "✓" : ""}
+        </button>
+        <span class="task-text${t.done ? " done" : ""}">${escHtml(t.text)}</span>
+        <button class="task-remove" onclick="removeTask(${t.id})">×</button>
+      </div>`).join("");
+
+  document.getElementById("d-task-input").value = "";
+
+  // NOTE
+  const note = activeData.note || "";
+  const nd = document.getElementById("d-note-display");
+  const ne = document.getElementById("d-note-edit");
+  nd.style.display = "block";
+  ne.style.display = "none";
+  nd.textContent = note || "Klikni pro přidání poznámky…";
+  nd.className = "note-display" + (note ? "" : " empty");
+}
+
+function switchTab(tabId) {
+  kjoTab = tabId;
+  renderDetail();
+}
+
+function setStatus(statusKey) {
+  const activeData = getActiveData();
+  activeData.status = statusKey;
+  renderAll();
+}
+
+function addTask() {
+  const input = document.getElementById("d-task-input");
+  const text = input.value.trim();
+  if (!text) return;
+  const activeData = getActiveData();
+  activeData.tasks.push({ id: Date.now(), text, done: false });
+  renderAll();
+  document.getElementById("d-task-input").focus();
+}
+
+function toggleTask(id) {
+  const activeData = getActiveData();
+  const t = activeData.tasks.find(t => t.id === id);
+  if (t) t.done = !t.done;
+  renderAll();
+}
+
+function removeTask(id) {
+  const activeData = getActiveData();
+  activeData.tasks = activeData.tasks.filter(t => t.id !== id);
+  renderAll();
+}
+
+function startEditNote() {
+  const activeData = getActiveData();
+  document.getElementById("d-note-textarea").value = activeData.note || "";
+  document.getElementById("d-note-display").style.display = "none";
+  document.getElementById("d-note-edit").style.display = "block";
+  document.getElementById("d-note-textarea").focus();
+}
+
+function saveNote() {
+  const activeData = getActiveData();
+  activeData.note = document.getElementById("d-note-textarea").value;
+  document.getElementById("d-note-edit").style.display = "none";
+  renderDetail();
+}
+
+function cancelNote() {
+  document.getElementById("d-note-edit").style.display = "none";
+  document.getElementById("d-note-display").style.display = "block";
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// INIT
+renderAll();
+</script>
+</body>
+</html>
