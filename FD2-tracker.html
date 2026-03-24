@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrontDesk 2.0 — Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #1E3A5F;
+  --blue: #3b7dd8;
+  --gold: #D1B94A;
+  --slate: #525E77;
+  --mist: #9BADB5;
+  --cream: #E7DAA9;
+  --bg: #f4f3ef;
+  --surface: #ffffff;
+  --border: #e2ddd5;
+  --text: #1a1a1a;
+  --text2: #555;
+  --text3: #999;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.05);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* TOP BAR */
+.topbar {
+  background: var(--navy);
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.logo-text { font-size: 13px; font-weight: 600; color: #fff; letter-spacing: .02em; }
+.logo-sub { font-size: 11px; color: var(--mist); font-family: 'DM Mono', monospace; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; transition: all .15s; font-family: inherit; }
+.btn-ghost { background: rgba(255,255,255,.08); color: rgba(255,255,255,.8); }
+.btn-ghost:hover { background: rgba(255,255,255,.15); }
+.btn-gold { background: var(--gold); color: #1a1200; }
+.btn-gold:hover { background: #e0ca55; }
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-primary:hover { background: #2f6bc4; }
+.btn-danger { background: #fee2e2; color: #991b1b; }
+.btn-danger:hover { background: #fecaca; }
+.save-status { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--mist); padding: 0 4px; }
+
+/* LAYOUT */
+.layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 52px); }
+
+/* SIDEBAR */
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 20px 0; position: sticky; top: 52px; height: calc(100vh - 52px); overflow-y: auto; }
+.sidebar-section { margin-bottom: 4px; }
+.sidebar-heading { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; padding: 8px 20px 4px; }
+.sidebar-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px; cursor: pointer; font-size: 13px; color: var(--text2); border-left: 2px solid transparent; transition: all .12s; }
+.sidebar-item:hover { background: var(--bg); color: var(--navy); }
+.sidebar-item.active { background: #EEF3FA; color: var(--navy); border-left-color: var(--blue); font-weight: 500; }
+.sidebar-count { font-size: 10px; font-family: 'DM Mono', monospace; background: var(--bg); color: var(--text3); padding: 1px 6px; border-radius: 8px; }
+.sidebar-item.active .sidebar-count { background: var(--blue); color: #fff; }
+
+/* MAIN */
+.main { padding: 28px; overflow-y: auto; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* PAGE HEADER */
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+.page-title { font-size: 20px; font-weight: 600; color: var(--navy); margin-bottom: 3px; }
+.page-desc { font-size: 13px; color: var(--text3); }
+.page-actions { display: flex; gap: 8px; }
+
+/* STATS ROW */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.stat-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; font-weight: 500; }
+.stat-val { font-size: 26px; font-weight: 600; color: var(--navy); font-family: 'DM Mono', monospace; }
+.stat-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ARCH CARDS */
+.arch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+.arch-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; border-top: 3px solid var(--border); }
+.arch-card.l1 { border-top-color: var(--navy); }
+.arch-card.l2 { border-top-color: var(--mist); }
+.arch-card.l3 { border-top-color: var(--gold); }
+.arch-tag { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.arch-title { font-size: 14px; font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+.arch-desc { font-size: 12px; color: var(--text2); line-height: 1.55; }
+
+/* TABLES */
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 20px; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { background: #f8f7f3; color: var(--slate); font-weight: 600; padding: 9px 14px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 9px 14px; border-bottom: 1px solid #f3f0ea; vertical-align: top; color: var(--text); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #faf9f5; }
+
+/* BADGES */
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+.b-l1 { background: #dbeafe; color: #1e40af; }
+.b-l2 { background: #d1fae5; color: #065f46; }
+.b-l3 { background: #fef3c7; color: #92400e; }
+.b-high { background: #fee2e2; color: #991b1b; }
+.b-med { background: #fef3c7; color: #92400e; }
+.b-low { background: #f3f4f6; color: #374151; }
+.b-done { background: #d1fae5; color: #065f46; }
+.b-wip { background: #dbeafe; color: #1e40af; }
+.b-idea { background: #f3f4f6; color: #374151; }
+.b-yes { background: #d1fae5; color: #065f46; }
+.b-no { background: #fee2e2; color: #991b1b; }
+
+/* STATUS DOT */
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.dot-done { background: #10b981; }
+.dot-wip  { background: var(--blue); }
+.dot-idea { background: var(--text3); }
+.dot-block { background: #ef4444; }
+
+/* EDITABLE CELL */
+.editable { cursor: pointer; border-radius: 4px; padding: 2px 4px; margin: -2px -4px; transition: background .1s; min-height: 20px; display: inline-block; }
+.editable:hover { background: #EEF3FA; }
+.editable:focus { outline: 2px solid var(--blue); background: #fff; border-radius: 4px; }
+[contenteditable] { outline: none; }
+
+/* PROGRESS BAR */
+.progress-wrap { margin-bottom: 20px; }
+.progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-bottom: 6px; }
+.progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--blue), #5a9de8); transition: width .4s ease; }
+
+/* ADD ROW BTN */
+.add-row-btn { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 12px; color: var(--blue); cursor: pointer; border: 1.5px dashed #b3c9f0; background: transparent; border-radius: 6px; width: 100%; margin-top: 8px; font-family: inherit; transition: all .15s; }
+.add-row-btn:hover { background: #EEF3FA; border-style: solid; }
+
+/* NOTES / TEXTAREA */
+.notes-area { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.notes-area h3 { font-size: 13px; font-weight: 600; color: var(--navy); margin-bottom: 10px; }
+.notes-textarea { width: 100%; min-height: 80px; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; font-size: 13px; font-family: inherit; resize: vertical; color: var(--text); background: var(--bg); }
+.notes-textarea:focus { outline: none; border-color: var(--blue); background: #fff; }
+
+/* TWO COL */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+/* SECTION DIVIDER */
+.sec-head { font-size: 14px; font-weight: 600; color: var(--navy); margin: 24px 0 10px; padding-bottom: 6px; border-bottom: 1.5px solid var(--cream); display: flex; justify-content: space-between; align-items: center; }
+.sec-head span { font-size: 11px; font-weight: 400; color: var(--text3); }
+
+/* ACTION ICONS */
+.row-actions { display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+tr:hover .row-actions { opacity: 1; }
+.icon-btn { border: none; background: none; cursor: pointer; padding: 3px 5px; border-radius: 4px; font-size: 12px; color: var(--text3); transition: all .1s; }
+.icon-btn:hover { background: var(--bg); color: var(--text); }
+.icon-btn.del:hover { background: #fee2e2; color: #991b1b; }
+
+/* STATUS SELECT */
+.status-sel { font-size: 11px; border: none; background: transparent; cursor: pointer; font-family: inherit; color: var(--text2); }
+
+/* MODAL */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.modal-bg.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--surface); border-radius: 14px; padding: 24px; width: 480px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+.modal h2 { font-size: 16px; font-weight: 600; color: var(--navy); margin-bottom: 16px; }
+.modal-field { margin-bottom: 12px; }
+.modal-field label { display: block; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+.modal-field input, .modal-field select, .modal-field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; background: var(--bg); color: var(--text); }
+.modal-field input:focus, .modal-field select:focus, .modal-field textarea:focus { outline: none; border-color: var(--blue); background: #fff; }
+.modal-field textarea { min-height: 70px; resize: vertical; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.modal-actions .btn { font-size: 13px; padding: 8px 18px; }
+
+/* EXPORT BANNER */
+.export-banner { background: #EEF3FA; border: 1px solid #b3c9f0; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--navy); margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+
+/* TAGS */
+.tag { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--bg); color: var(--text2); border: 1px solid var(--border); margin-right: 3px; }
+
+/* PRIORITY DOT colors in select */
+select.prio-sel { font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; background: var(--bg); font-family: inherit; cursor: pointer; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div>
+      <div class="logo-text">FrontDesk 2.0</div>
+      <div class="logo-sub">OREA Hotels &amp; Resorts · Tracker</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="save-status" id="saveStatus">Neuloženo</span>
+    <button class="btn btn-ghost" onclick="exportJSON()">⬇ Export JSON</button>
+    <button class="btn btn-ghost" onclick="importJSON()">⬆ Import JSON</button>
+    <button class="btn btn-gold" onclick="saveAll()">💾 Uložit vše</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Přehled</div>
+      <div class="sidebar-item active" onclick="nav('overview',this)">📊 Dashboard</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Moduly</div>
+      <div class="sidebar-item" onclick="nav('najezdy',this)">🚀 Nájezdy <span class="sidebar-count" id="cnt-najezdy">—</span></div>
+      <div class="sidebar-item" onclick="nav('profil',this)">👤 Detail profilu <span class="sidebar-count" id="cnt-profil">—</span></div>
+      <div class="sidebar-item" onclick="nav('rezervace',this)">📋 Detail rezervace <span class="sidebar-count" id="cnt-rezervace">—</span></div>
+      <div class="sidebar-item" onclick="nav('filtry',this)">🔍 Filtry <span class="sidebar-count" id="cnt-filtry">—</span></div>
+      <div class="sidebar-item" onclick="nav('menu',this)">☰ Hlavní menu <span class="sidebar-count" id="cnt-menu">—</span></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-heading">Dokumentace</div>
+      <div class="sidebar-item" onclick="nav('ux',this)">🎨 UX principy</div>
+      <div class="sidebar-item" onclick="nav('notes',this)">📝 Poznámky</div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-overview" class="page active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-desc">Celkový přehled stavu projektu FrontDesk 2.0</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary" onclick="nav('najezdy', document.querySelector('.sidebar-item:nth-child(2)'))">+ Přidat položku</button>
+        </div>
+      </div>
+
+      <div class="stats" id="dash-stats"></div>
+
+      <div class="progress-wrap">
+        <div class="progress-label"><span>Celkový progres MVP</span><span id="prog-pct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-bar" style="width:0%"></div></div>
+      </div>
+
+      <p class="sec-head">Architektura — 3 úrovně rozhraní</p>
+      <div class="arch-grid">
+        <div class="arch-card l1">
+          <div class="arch-tag">Úroveň 1</div>
+          <div class="arch-title">Hlavní výpis</div>
+          <div class="arch-desc">Trvale zobrazené burger menu vlevo. Střed zobrazuje výpis (Nájezdy, Odjezdy, Hosté). Reaguje na filtry vpravo. Trigger do úrovně 2 přes klik na řádek.</div>
+        </div>
+        <div class="arch-card l2">
+          <div class="arch-tag">Úroveň 2</div>
+          <div class="arch-title">Postranní panel</div>
+          <div class="arch-desc">Rychlý detail rezervace nebo profilu. Neodsunuje ani nezakrývá výpis. Akce: reg. karta, benefity, poznámka. Proklik do úrovně 3 přes ikonu panáčka.</div>
+        </div>
+        <div class="arch-card l3">
+          <div class="arch-tag">Úroveň 3</div>
+          <div class="arch-title">Plná stránka</div>
+          <div class="arch-desc">Nahrazuje středový obsah. Horní tab navigace. Přístupná i přímo z menu. Zachovává levý panel.</div>
+        </div>
+      </div>
+
+      <p class="sec-head">Progres po modulech <span>klikni na modul pro detail</span></p>
+      <div id="module-progress"></div>
+    </div>
+
+    <!-- NÁJEZDY -->
+    <div id="page-najezdy" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Nájezdy</div>
+          <div class="page-desc">Sloupce a chování výpisu — úroveň 1</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary" onclick="openAddModal('najezdy')">+ Přidat položku</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Sloupec / Feature</th><th>Úroveň</th><th>Popis / Chování</th><th>MVP</th><th>Priorita</th><th>Stav</th><th>Poznámka</th><th style="width:60px"></th></tr></thead>
+          <tbody id="tbl-najezdy"></tbody>
+        </table>
+      </div>
+      <button class="add-row-btn" onclick="openAddModal('najezdy')">+ Přidat řádek</button>
+    </div>
+
+    <!-- PROFIL -->
+    <div id="page-profil" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Detail profilu hosta</div><div class="page-desc">Obsah panelů — úroveň 2 a 3</div></div>
+        <div class="page-actions"><button class="btn btn-primary" onclick="openAddModal('profil')">+ Přidat položku</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Feature</th><th>Úroveň</th><th>Popis</th><th>MVP</th><th>Priorita</th><th>Stav</th><th>Poznámka</th><th style="width:60px"></th></tr></thead>
+          <tbody id="tbl-profil"></tbody>
+        </table>
+      </div>
+      <button class="add-row-btn" onclick="openAddModal('profil')">+ Přidat řádek</button>
+    </div>
+
+    <!-- REZERVACE -->
+    <div id="page-rezervace" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Detail rezervace</div><div class="page-desc">Obsah panelů — úroveň 2 a 3</div></div>
+        <div class="page-actions"><button class="btn btn-primary" onclick="openAddModal('rezervace')">+ Přidat položku</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Feature</th><th>Úroveň</th><th>Popis</th><th>MVP</th><th>Priorita</th><th>Stav</th><th>Poznámka</th><th style="width:60px"></th></tr></thead>
+          <tbody id="tbl-rezervace"></tbody>
+        </table>
+      </div>
+      <button class="add-row-btn" onclick="openAddModal('rezervace')">+ Přidat řádek</button>
+    </div>
+
+    <!-- FILTRY -->
+    <div id="page-filtry" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Filtry</div><div class="page-desc">Typy filtrů a chování panelu</div></div>
+        <div class="page-actions"><button class="btn btn-primary" onclick="openAddModal('filtry')">+ Přidat položku</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Feature / Filtr</th><th>Typ</th><th>Popis</th><th>MVP</th><th>Priorita</th><th>Stav</th><th>Poznámka</th><th style="width:60px"></th></tr></thead>
+          <tbody id="tbl-filtry"></tbody>
+        </table>
+      </div>
+      <button class="add-row-btn" onclick="openAddModal('filtry')">+ Přidat řádek</button>
+    </div>
+
+    <!-- MENU -->
+    <div id="page-menu" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Hlavní menu</div><div class="page-desc">Struktura navigace — úroveň 1 a podmenu</div></div>
+        <div class="page-actions"><button class="btn btn-primary" onclick="openAddModal('menu')">+ Přidat položku</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Modul</th><th>Podmenu</th><th>Popis</th><th>MVP</th><th>Priorita</th><th>Stav</th><th>Poznámka</th><th style="width:60px"></th></tr></thead>
+          <tbody id="tbl-menu"></tbody>
+        </table>
+      </div>
+      <button class="add-row-btn" onclick="openAddModal('menu')">+ Přidat řádek</button>
+    </div>
+
+    <!-- UX PRINCIPY -->
+    <div id="page-ux" class="page">
+      <div class="page-header">
+        <div><div class="page-title">UX Principy</div><div class="page-desc">Editovatelné zásady a rozhodnutí k projektu</div></div>
+        <div class="page-actions"><button class="btn btn-primary" onclick="addUXItem()">+ Přidat princip</button></div>
+      </div>
+      <div id="ux-items"></div>
+    </div>
+
+    <!-- POZNÁMKY -->
+    <div id="page-notes" class="page">
+      <div class="page-header">
+        <div><div class="page-title">Poznámky & Otevřené otázky</div><div class="page-desc">Volné poznámky k projektu</div></div>
+        <div class="page-actions"><button class="btn btn-primary" onclick="addNote()">+ Přidat poznámku</button></div>
+      </div>
+      <div id="notes-container"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">Přidat položku</h2>
+    <div class="modal-field"><label>Feature / Název *</label><input type="text" id="m-feature" placeholder="Název funkce nebo sloupce"></div>
+    <div class="modal-field"><label>Úroveň / Typ</label>
+      <select id="m-level">
+        <option>Úroveň 1</option><option>Úroveň 2</option><option>Úroveň 3</option>
+        <option>Date picker</option><option>Select dropdown</option><option>Checkbox</option><option>Textové pole</option><option>Kombinované</option>
+        <option>L1 · Rezervace</option><option>L1 · Profily</option><option>L1 · Loyalty</option><option>L1 · DigiBuddy</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>Popis / Chování</label><textarea id="m-desc" placeholder="Podrobný popis funkce, chování, edge case..."></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <div class="modal-field"><label>MVP</label>
+        <select id="m-mvp"><option>Ano</option><option>Ne</option><option>Bude</option></select>
+      </div>
+      <div class="modal-field"><label>Priorita</label>
+        <select id="m-prio"><option>Vysoká</option><option>Střední</option><option>Nízká</option></select>
+      </div>
+      <div class="modal-field"><label>Stav</label>
+        <select id="m-status"><option>Idea</option><option>Zadáno</option><option>Ve vývoji</option><option>Testing</option><option>Done</option><option>Blokováno</option></select>
+      </div>
+    </div>
+    <div class="modal-field"><label>Poznámka (nepovinné)</label><input type="text" id="m-note" placeholder="Doplňující info, závislosti..."></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" style="color:var(--text2);border:1px solid var(--border);background:transparent" onclick="closeModal()">Zrušit</button>
+      <button class="btn btn-primary" onclick="saveModal()">Přidat</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT INPUT -->
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+
+<script>
+// ======================== DATA ========================
+const DEFAULT_DATA = {
+  najezdy: [
+    {id:1, feature:'HT proklik', level:'Úroveň 1', desc:'Ikona HT — otevře rezervaci v HT v novém okně', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:2, feature:'Č. rezervace', level:'Úroveň 1', desc:'Proklik do detailu rezervace (panel úrovně 2). Accompany = červené A, DayUse = modré D', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:3, feature:'Loyalty tier', level:'Úroveň 1', desc:'Příznak u rezervujícího. Proklik do profilu s možností přiřadit benefit', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:4, feature:'Rezervující', level:'Úroveň 1', desc:'Proklik do profilu (panel úrovně 2) — individuál nebo firma', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:5, feature:'Bydlící', level:'Úroveň 1', desc:'Proklik do profilu — vždy individuál. Ikona stavu reg. karty; nevyplněný = Host 1,2,3', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:6, feature:'Typ pokoje', level:'Úroveň 1', desc:'Rezervovaný typ. Přiřazený v závorce, zvýrazněn pokud se liší', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:7, feature:'Check-in stav', level:'Úroveň 1', desc:'Po check-inu zmizí z výpisu; vrátit přes filtr Zahrnout zpracované', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:8, feature:'Počty hostů', level:'Úroveň 1', desc:'Věk dítěte v závorce (4). Rozpad kategorií 0–5 / 6–11 / 12–17 v detailu', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:9, feature:'Strava', level:'Úroveň 1', desc:'Strava 1. dne + vykřičník pokud se mění. Rozklad po dnech a pokojích v detailu', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:10, feature:'Prodejce + promo', level:'Úroveň 1', desc:'D-Edge s indikátorem promokódu (tooltip nebo ikona). Promokód v detailu rezervace', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:11, feature:'Benefity', level:'Úroveň 1', desc:'Přiřazené benefity s možností smazat přes křížek', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:12, feature:'Inventory / požadavky', level:'Úroveň 1', desc:'Postýlky, přistýlky, požadavky hosta. Žárovka = požadavek, ikona = inventory. Filtrovatelné', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:13, feature:'Indikátor poznámky', level:'Úroveň 1', desc:'Číslo nebo ikona pokud existuje poznámka k rezervaci', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:14, feature:'Link na online C/I', level:'Úroveň 1', desc:'Zaslat link na check-in ownerovi přímo z výpisu', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+  ],
+  profil: [
+    {id:1, feature:'Jméno + kontakt', level:'Úroveň 2', desc:'Jméno, telefon, e-mail (proklikatelný), badge OWNER', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:2, feature:'Online C/I ikona', level:'Úroveň 2', desc:'Ikona stavu online check-inu (✅/🚫)', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:3, feature:'Proklik do úrovně 3', level:'Úroveň 2', desc:'Ikona panáčka pro přechod na plný profil', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:4, feature:'Reg. karta', level:'Úroveň 2', desc:'Zobrazit reg. kartu (nová záložka) + Stáhnout PDF', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:5, feature:'Přiřazení benefitů', level:'Úroveň 2', desc:'Rozbalovací výběr s checkboxy (Welcome drink, Upgrade…), tlačítko Uložit', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:6, feature:'Souhrn rezervací', level:'Úroveň 2', desc:'Celkový počet + revenue. Otevřené rezervace + revenue', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:7, feature:'Vložit poznámku', level:'Úroveň 2', desc:'Možnost přidat interní poznámku do profilu (FO)', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:8, feature:'GDPR / MKT souhlas', level:'Úroveň 2', desc:'Indikátor souhlasu s marketingem a GDPR (ANO/NE)', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:9, feature:'Komunikace — náhled', level:'Úroveň 2', desc:'Rychlý náhled — existuje/neexistuje história komunikace', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:10, feature:'Recenze — souhrn', level:'Úroveň 2', desc:'Počet + průměr hodnocení (např. 3 recenze – 4,3★)', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:11, feature:'Kompletní osobní údaje', level:'Úroveň 3', desc:'Adresa, datum narození, občanství, jazyk, preference, doklady, firemní info', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:12, feature:'Revenue tab', level:'Úroveň 3', desc:'Přehled útrat, co host objednává, masáže, víno, celková útrata za rezervace', mvp:'Ne', prio:'Nízká', status:'Idea', note:''},
+    {id:13, feature:'AI nástřel odpovědí', level:'Úroveň 3', desc:'AI doporučení odpovědí na recenze (Direct + OTA)', mvp:'Ne', prio:'Nízká', status:'Idea', note:''},
+  ],
+  rezervace: [
+    {id:1, feature:'Hlavička panelu', level:'Úroveň 2', desc:'Č. rezervace (+ OTA č.), prodejce/promokód, termín, počet pokojů, stav pokoje (ikona: špinavý/uklizený/zkontrolovaný)', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:2, feature:'Strava hostů', level:'Úroveň 2', desc:'Přiřazená strava hostů v rezervaci', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:3, feature:'Online C/I seznam', level:'Úroveň 2', desc:'Seznam hostů se stavem ✅/❌, link na check-in pro ownera', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:4, feature:'Poznámky', level:'Úroveň 2', desc:'Výchozí stav srolovaný. Indikátor počtu poznámek. Náhled z HT (rezervace, pokoje, pokojské). FO může přidat.', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:5, feature:'Balanc účtu', level:'Úroveň 2', desc:'Hlavní účet, sumace, indikace neuhrazené zálohy nebo proformy', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:6, feature:'Discovery indikátor', level:'Úroveň 2', desc:'Indikátor online objednávky + proklik do modulu Discovery', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:7, feature:'Log změn — náhled', level:'Úroveň 2', desc:'Posledních 3 změny + proklik do úplné historie', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:8, feature:'Souhrn (tab)', level:'Úroveň 3', desc:'Všechny klíčové info + stav pokojů + poznámky + zdroj + balanc', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:9, feature:'Pokoje (tab)', level:'Úroveň 3', desc:'Rozpis podle pokojů a hostů (owner/bydlící/host), status C/I, typ postele, propojený pokoj', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:10, feature:'Účty (tab)', level:'Úroveň 3', desc:'Stavy účtů bydlících/pokoje/hlavní, úhrady, zálohy, faktury', mvp:'Ne', prio:'Nízká', status:'Idea', note:''},
+    {id:11, feature:'Smart tipy (tab)', level:'Úroveň 3', desc:'AI doporučení, notifikace, karty od pokoje — placeholder pro budoucí rozvoj', mvp:'Ne', prio:'Nízká', status:'Idea', note:''},
+  ],
+  filtry: [
+    {id:1, feature:'Termín příjezdu/odjezdu', level:'Date picker', desc:'Filtrování dle termínu příjezdu nebo odjezdu', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:2, feature:'Datum vytvoření rezervace', level:'Date picker', desc:'Filtrování dle data vytvoření rezervace', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:3, feature:'Status rezervace', level:'Select dropdown', desc:'Potvrzená / Checked-in / Stornovaná', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:4, feature:'Prodejce', level:'Select dropdown', desc:'D-Edge, Booking.com, OREA WEB, Direct…', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:5, feature:'Typ klienta', level:'Select dropdown', desc:'Firma / individuál', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:6, feature:'Ratecode', level:'Select dropdown', desc:'Výběr z dostupných ratekódů', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:7, feature:'Loyalty tier', level:'Select dropdown', desc:'Repeater / Loyal / VIP / Reactivated', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:8, feature:'Stav pokoje', level:'Select dropdown', desc:'Čistý / Špinavý / Zkontrolovaný', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:9, feature:'Online check-in', level:'Checkbox', desc:'Zobrazit pouze rezervace s / bez online check-inu', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:10, feature:'Rezervace s poznámkou', level:'Checkbox', desc:'Zobrazit jen ty, kde existuje poznámka', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:11, feature:'Rezervace s benefity', level:'Checkbox', desc:'Filtr pro přiřazené benefity', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:12, feature:'Neuhrazená záloha', level:'Checkbox', desc:'Zobrazit rezervace s neuhrazenou zálohou nebo proformou', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:13, feature:'Jméno hosta', level:'Textové pole', desc:'Vyhledávání dle jména rezervujícího nebo bydlícího', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:14, feature:'Č. rezervace / OTA', level:'Textové pole', desc:'Přesné vyhledání dle čísla rezervace nebo OTA objednávky', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:15, feature:'Promo kód', level:'Textové pole', desc:'Vyhledání dle promokódu', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:16, feature:'Uložit sadu filtrů', level:'Kombinované', desc:'Možnost uložit aktivní kombinaci filtrů pro opakované použití (FO / manažer)', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+  ],
+  menu: [
+    {id:1, feature:'Rezervace', level:'L1 · Rezervace', desc:'Hlavní modul pro správu rezervací', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:2, feature:'Nájezdy', level:'Úroveň 2', desc:'Podmenu: příjezdy dnes/zítra/7 dní', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:3, feature:'Odjezdy', level:'Úroveň 2', desc:'Podmenu: odjezdy', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:4, feature:'Na hotelu', level:'Úroveň 2', desc:'Podmenu: aktuálně ubytovaní hosté', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:5, feature:'TimeLine', level:'Úroveň 2', desc:'Podmenu: časová osa pokojů', mvp:'Ne', prio:'Nízká', status:'Idea', note:''},
+    {id:6, feature:'Statistiky', level:'Úroveň 2', desc:'Podmenu: přehledy a statistiky', mvp:'Ne', prio:'Nízká', status:'Idea', note:''},
+    {id:7, feature:'Profily — Host', level:'L1 · Profily', desc:'Vyhledávání a správa profilů individuálních hostů', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:8, feature:'Profily — Firma', level:'L1 · Profily', desc:'Firemní profily', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:9, feature:'Loyalty', level:'L1 · Loyalty', desc:'Přehled věrnostního programu, benefity', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:10, feature:'Notifikace', level:'L1 · Loyalty', desc:'Notifikační centrum — komunikace s hosty', mvp:'Ano', prio:'Vysoká', status:'Idea', note:''},
+    {id:11, feature:'DigiBuddy — Recepce', level:'L1 · DigiBuddy', desc:'Znalostní báze pro recepci', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+    {id:12, feature:'Hotel Info', level:'L1 · Rezervace', desc:'Informace o hotelech, pokojích, službách', mvp:'Ano', prio:'Střední', status:'Idea', note:''},
+  ],
+  ux: [
+    {id:1, title:'Guest-first architektura', text:'Vše vede přes 360° pohled na hosta. Každá akce musí mít přímou vazbu na profil nebo rezervaci hosta.', tag:'Princip'},
+    {id:2, title:'Batch příprava vs. rychlý check-in', text:'Systém musí podporovat oba workflow — přípravu den před nájezdem i okamžitý check-in u přepážky bez zbytečných kliků.', tag:'Princip'},
+    {id:3, title:'Filtrační panel — OTEVŘENÁ OTÁZKA', text:'Posouvá hlavní výpis doleva, nebo ho překrývá? Rozhodnutí ovlivní layout celé aplikace. Nutno otestovat s recepcí.', tag:'Otevřená otázka'},
+    {id:4, title:'Stav filtrů uchován', text:'Po návratu z úrovně 3 zpět do výpisu musí být filtry stále aktivní — recepční si jinak musí vše nastavovat znovu.', tag:'Požadavek'},
+    {id:5, title:'Loyalty + Rezervace — OTEVŘENÁ OTÁZKA', text:'Mít na úrovni 3 jednu sekci Loyalty + Rezervace, nebo dvě oddělené? Závisí na tom, jak recepce primárně s daty pracuje.', tag:'Otevřená otázka'},
+  ],
+  notes: [
+    {id:1, title:'Screenshoty v. 1.0 analyzovány', text:'Analyzovány všechny screenshoty současné verze. Klíčové problémy: flat hierarchie, chybějící batch mode, 3-úrovňová architektura není konzistentní.', date:'2026-03-24'},
+    {id:2, title:'XLSX zadání načteno', text:'Dokument FD_2_0.xlsx obsahuje 8 listů: UX, Hlavní menu, Nájezdy, Detail profilu, Detail rezervace, Filtry, Checklist, List1 (legenda stavů).', date:'2026-03-24'},
+  ]
+};
+
+// ======================== STATE ========================
+let DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+let currentModal = null;
+let editIdx = null;
+
+function loadData() {
+  const saved = localStorage.getItem('fd2_tracker_v2');
+  if (saved) {
+    try { DATA = JSON.parse(saved); } catch(e) {}
+  }
+}
+
+function saveAll() {
+  localStorage.setItem('fd2_tracker_v2', JSON.stringify(DATA));
+  document.getElementById('saveStatus').textContent = 'Uloženo ' + new Date().toLocaleTimeString('cs');
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'FD2-tracker-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+
+function importJSON() {
+  document.getElementById('import-file').click();
+}
+
+function handleImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      DATA = JSON.parse(ev.target.result);
+      saveAll();
+      renderAll();
+      alert('Import úspěšný!');
+    } catch(err) {
+      alert('Chyba při importu: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ======================== NAV ========================
+function nav(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  if (id === 'overview') renderDashboard();
+}
+
+// ======================== RENDER ========================
+const STATUS_MAP = {
+  'Idea': ['b-idea','dot-idea'],
+  'Zadáno': ['b-wip','dot-wip'],
+  'Ve vývoji': ['b-wip','dot-wip'],
+  'Testing': ['b-wip','dot-wip'],
+  'Done': ['b-done','dot-done'],
+  'Blokováno': ['b-no','dot-block'],
+};
+const PRIO_MAP = { 'Vysoká':'b-high','Střední':'b-med','Nízká':'b-low' };
+const LEVEL_MAP = { 'Úroveň 1':'b-l1','Úroveň 2':'b-l2','Úroveň 3':'b-l3' };
+
+function levelBadge(l) {
+  const cls = LEVEL_MAP[l] || 'b-idea';
+  return `<span class="badge ${cls}">${l}</span>`;
+}
+function prioBadge(p) {
+  return `<span class="badge ${PRIO_MAP[p]||'b-low'}">${p}</span>`;
+}
+function statusCell(s) {
+  const [bc, dc] = STATUS_MAP[s] || ['b-idea','dot-idea'];
+  return `<span class="badge ${bc}"><span class="dot ${dc}"></span> ${s}</span>`;
+}
+function mvpBadge(m) {
+  return `<span class="badge ${m==='Ano'?'b-yes':'b-idea'}">${m}</span>`;
+}
+
+function renderTable(key) {
+  const tbody = document.getElementById('tbl-' + key);
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  (DATA[key]||[]).forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="editable" contenteditable="true" onblur="updateField('${key}',${idx},'feature',this.textContent)">${esc(row.feature)}</span></td>
+      <td>${levelBadge(row.level)}</td>
+      <td><span class="editable" contenteditable="true" onblur="updateField('${key}',${idx},'desc',this.textContent)" style="max-width:320px;display:inline-block;white-space:normal;line-height:1.4">${esc(row.desc)}</span></td>
+      <td>${mvpBadge(row.mvp)}</td>
+      <td>${prioBadge(row.prio)}</td>
+      <td>
+        <select class="status-sel" onchange="updateField('${key}',${idx},'status',this.value)">
+          ${['Idea','Zadáno','Ve vývoji','Testing','Done','Blokováno'].map(s=>`<option${s===row.status?' selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td><span class="editable" contenteditable="true" onblur="updateField('${key}',${idx},'note',this.textContent)" style="color:var(--text3);font-size:12px">${esc(row.note||'')}</span></td>
+      <td><div class="row-actions">
+        <button class="icon-btn del" onclick="deleteRow('${key}',${idx})" title="Smazat">✕</button>
+      </div></td>`;
+    tbody.appendChild(tr);
+  });
+  // update sidebar count
+  const cnt = document.getElementById('cnt-' + key);
+  if (cnt) cnt.textContent = (DATA[key]||[]).length;
+}
+
+function updateField(key, idx, field, val) {
+  if (DATA[key] && DATA[key][idx]) {
+    DATA[key][idx][field] = val.trim();
+    saveAll();
+  }
+}
+
+function deleteRow(key, idx) {
+  if (!confirm('Smazat tuto položku?')) return;
+  DATA[key].splice(idx, 1);
+  renderTable(key);
+  renderDashboard();
+  saveAll();
+}
+
+// ======================== MODAL ========================
+function openAddModal(key) {
+  currentModal = key;
+  editIdx = null;
+  document.getElementById('modal-title').textContent = 'Přidat položku — ' + key;
+  ['feature','desc','note'].forEach(f => document.getElementById('m-'+f).value = '');
+  document.getElementById('m-level').value = 'Úroveň 1';
+  document.getElementById('m-mvp').value = 'Ano';
+  document.getElementById('m-prio').value = 'Vysoká';
+  document.getElementById('m-status').value = 'Idea';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function saveModal() {
+  const feature = document.getElementById('m-feature').value.trim();
+  if (!feature) { alert('Vyplňte název feature.'); return; }
+  const row = {
+    id: Date.now(),
+    feature,
+    level: document.getElementById('m-level').value,
+    desc: document.getElementById('m-desc').value.trim(),
+    mvp: document.getElementById('m-mvp').value,
+    prio: document.getElementById('m-prio').value,
+    status: document.getElementById('m-status').value,
+    note: document.getElementById('m-note').value.trim(),
+  };
+  if (!DATA[currentModal]) DATA[currentModal] = [];
+  DATA[currentModal].push(row);
+  closeModal();
+  renderTable(currentModal);
+  renderDashboard();
+  saveAll();
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+
+// ======================== UX ITEMS ========================
+function renderUX() {
+  const container = document.getElementById('ux-items');
+  container.innerHTML = '';
+  (DATA.ux||[]).forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'notes-area';
+    div.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input value="${esc(item.title)}" style="flex:1;border:none;background:transparent;font-size:14px;font-weight:600;color:var(--navy);font-family:inherit;outline:none;border-bottom:1px solid var(--border)" onchange="DATA.ux[${idx}].title=this.value;saveAll()">
+        <select style="font-size:11px;border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-family:inherit" onchange="DATA.ux[${idx}].tag=this.value;saveAll()">
+          ${['Princip','Požadavek','Otevřená otázka','Rozhodnutí','Poznámka'].map(t=>`<option${t===item.tag?' selected':''}>${t}</option>`).join('')}
+        </select>
+        <button class="icon-btn del" onclick="DATA.ux.splice(${idx},1);renderUX();saveAll()">✕</button>
+      </div>
+      <textarea class="notes-textarea" onchange="DATA.ux[${idx}].text=this.value;saveAll()">${esc(item.text)}</textarea>`;
+    container.appendChild(div);
+  });
+}
+
+function addUXItem() {
+  if (!DATA.ux) DATA.ux = [];
+  DATA.ux.push({id:Date.now(), title:'Nový princip', text:'', tag:'Poznámka'});
+  renderUX();
+  saveAll();
+}
+
+// ======================== NOTES ========================
+function renderNotes() {
+  const container = document.getElementById('notes-container');
+  container.innerHTML = '';
+  (DATA.notes||[]).forEach((note, idx) => {
+    const div = document.createElement('div');
+    div.className = 'notes-area';
+    div.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input value="${esc(note.title)}" style="flex:1;border:none;background:transparent;font-size:14px;font-weight:600;color:var(--navy);font-family:inherit;outline:none;border-bottom:1px solid var(--border)" onchange="DATA.notes[${idx}].title=this.value;saveAll()">
+        <span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace">${note.date||''}</span>
+        <button class="icon-btn del" onclick="DATA.notes.splice(${idx},1);renderNotes();saveAll()">✕</button>
+      </div>
+      <textarea class="notes-textarea" rows="4" onchange="DATA.notes[${idx}].text=this.value;saveAll()">${esc(note.text)}</textarea>`;
+    container.appendChild(div);
+  });
+}
+
+function addNote() {
+  if (!DATA.notes) DATA.notes = [];
+  const today = new Date().toISOString().slice(0,10);
+  DATA.notes.unshift({id:Date.now(), title:'Nová poznámka', text:'', date:today});
+  renderNotes();
+  saveAll();
+}
+
+// ======================== DASHBOARD ========================
+function renderDashboard() {
+  const keys = ['najezdy','profil','rezervace','filtry','menu'];
+  let total = 0, done = 0;
+  keys.forEach(k => {
+    const rows = DATA[k]||[];
+    rows.forEach(r => { total++; if (r.status==='Done') done++; });
+  });
+
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('prog-bar').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+
+  const stats = document.getElementById('dash-stats');
+  const mvpCount = keys.reduce((a,k)=>(DATA[k]||[]).filter(r=>r.mvp==='Ano').length+a,0);
+  const highCount = keys.reduce((a,k)=>(DATA[k]||[]).filter(r=>r.prio==='Vysoká').length+a,0);
+  stats.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Celkem features</div><div class="stat-val">${total}</div><div class="stat-sub">ve všech modulech</div></div>
+    <div class="stat-card"><div class="stat-label">MVP položky</div><div class="stat-val">${mvpCount}</div><div class="stat-sub">označeno jako MVP</div></div>
+    <div class="stat-card"><div class="stat-label">Priorita Vysoká</div><div class="stat-val">${highCount}</div><div class="stat-sub">požadavků</div></div>
+    <div class="stat-card"><div class="stat-label">Done</div><div class="stat-val">${done}<span style="font-size:14px;color:var(--text3)"> / ${total}</span></div><div class="stat-sub">${pct}% dokončeno</div></div>
+  `;
+
+  const mpEl = document.getElementById('module-progress');
+  mpEl.innerHTML = '';
+  const labels = {najezdy:'Nájezdy',profil:'Detail profilu',rezervace:'Detail rezervace',filtry:'Filtry',menu:'Hlavní menu'};
+  keys.forEach(k => {
+    const rows = DATA[k]||[];
+    const d = rows.filter(r=>r.status==='Done').length;
+    const t = rows.length;
+    const p = t ? Math.round(d/t*100) : 0;
+    const wip = rows.filter(r=>['Zadáno','Ve vývoji','Testing'].includes(r.status)).length;
+    mpEl.innerHTML += `
+      <div style="margin-bottom:14px">
+        <div class="progress-label">
+          <span style="font-weight:500;color:var(--navy);cursor:pointer" onclick="nav('${k}',null)">${labels[k]}</span>
+          <span>${d}/${t} done${wip?' · '+wip+' WIP':''}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${p}%"></div></div>
+      </div>`;
+  });
+}
+
+// ======================== UTILS ========================
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function renderAll() {
+  ['najezdy','profil','rezervace','filtry','menu'].forEach(renderTable);
+  renderUX();
+  renderNotes();
+  renderDashboard();
+}
+
+// ======================== INIT ========================
+loadData();
+renderAll();
+
+// auto-save on edit
+document.addEventListener('input', e => {
+  if (e.target.contentEditable === 'true' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') {
+    document.getElementById('saveStatus').textContent = 'Neuloženo *';
+  }
+});
+</script>
+</body>
+</html>
